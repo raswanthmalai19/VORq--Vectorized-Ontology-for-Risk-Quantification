@@ -17,8 +17,8 @@
 
 ```bash
 # 1. Clone repository
-git clone https://github.com/yourusername/VORq.git
-cd VORq
+git clone https://github.com/raswanthmalai19/VORq--Vectorized-Ontology-for-Risk-Quantification.git
+cd VORq--Vectorized-Ontology-for-Risk-Quantification
 
 # 2. Create virtual environment
 python3 -m venv .venv
