@@ -1,4 +1,4 @@
-"""VORq — Global Risk Intelligence · Dark Navy Futuristic UI"""
+"""VORq dashboard (Streamlit)."""
 import random, math, time
 from datetime import datetime
 import streamlit as st
@@ -23,7 +23,7 @@ for k, v in [("conversation",[]),("active_id",None),("pending",None),("chip_quer
     if k not in st.session_state:
         st.session_state[k] = v
 
-# ── Palette ─────────────────────────────────────────────────────────────────
+# Palette
 BG       = "#2B2623"          # --bg-main
 BG_DARK  = "#26211E"          # --bg-dark
 BG_LIGHT = "#302A26"          # --bg-light
@@ -53,7 +53,7 @@ CHIP_META = [
     ("Chinese economic collapse",      ACCENT, "economy"),
 ]
 CAUSAL = {
-    "Technology & Semiconductors":"Primary fabs & R&D are concentrated in conflict zones — export controls freeze chip supply and IP licensing instantly.",
+    "Technology & Semiconductors":"Primary fabs & R&D are concentrated in conflict zones, export controls freeze chip supply and IP licensing instantly.",
     "Defense & Aerospace":"Governments surge procurement; supply chains reorient as escalation unfolds.",
     "General Manufacturing":"Cross-border components snap; just-in-time buffers collapse within weeks.",
     "Automotive":"EV battery materials and micro-chip shortages cascade through production lines.",
@@ -61,7 +61,7 @@ CAUSAL = {
     "Financial Services":"Capital flight, currency volatility, sovereign downgrades hit bank exposure hard.",
     "Agriculture & Food":"Fertiliser and grain export disruptions spike food inflation across import-dependent nations.",
 }
-ICONS = {"war":"⚔","sanctions":"🚫","pandemic":"🦠","natural_disaster":"🌪",
+ICONS = {"war":"⚔","sanctions":"⊘","pandemic":"✣","natural_disaster":"△",
          "supply_shock":"◈","political_crisis":"⬡","economic_crisis":"◇",
          "cyberattack":"◉","energy_crisis":"◈","trade_agreement":"◈"}
 
@@ -80,20 +80,20 @@ def _simulate(query):
                           json={"scenario_text":query,"mc_iterations":1000},timeout=90)
         r.raise_for_status(); return r.json()
     except requests.ConnectionError:
-        return {"error":f"Cannot reach VORq engine at {API} — run: uvicorn vorq.api.main:app --port 8000"}
+        return {"error":f"Cannot reach VORq engine at {API}, run: uvicorn vorq.api.main:app --port 8000"}
     except Exception as e:
         return {"error":str(e)}
 
-# ── CSS — Apple-quality smooth transitions & animations ──────────────────────
+# CSS: transitions and animations
 st.markdown(f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700;800&display=swap');
 
-/* ─── BASE RESET ─────────────────────────────────────────────────────────── */
+/* BASE RESET */
 *,*::before,*::after{{box-sizing:border-box;margin:0;padding:0}}
 html,body,[class*="css"]{{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif!important;-webkit-font-smoothing:antialiased!important;-moz-osx-font-smoothing:grayscale!important;text-rendering:optimizeLegibility!important}}
 
-/* ─── KEYFRAMES — Apple easing everywhere ────────────────────────────────── */
+/* keyframes */
 @keyframes fadeInUp{{
   from{{opacity:0;transform:translateY(18px)}}
   to{{opacity:1;transform:translateY(0)}}
@@ -127,7 +127,7 @@ html,body,[class*="css"]{{font-family:'Inter',-apple-system,BlinkMacSystemFont,s
   100%{{background-position:-200% center}}
 }}
 
-/* ─── APP BACKGROUND ─────────────────────────────────────────────────────── */
+/* APP BACKGROUND */
 .stApp,.main,section[data-testid="stMain"]{{
   background:{BG}!important;
   transition:background .3s ease!important;
@@ -139,7 +139,7 @@ html,body,[class*="css"]{{font-family:'Inter',-apple-system,BlinkMacSystemFont,s
   padding:2rem 1.5rem 6rem!important;
 }}
 
-/* ─── GLOBAL INPUT OVERRIDE ──────────────────────────────────────────────── */
+/* GLOBAL INPUT OVERRIDE */
 [data-baseweb="input"], [data-baseweb="input"] > div {{
   background-color:{BG_DARK}!important;
   border:1px solid {BORDER}!important;
@@ -149,18 +149,18 @@ input {{
   color:{TEXT}!important;
 }}
 
-/* ─── HIDE STREAMLIT CHROME ──────────────────────────────────────────────── */
+/* HIDE STREAMLIT CHROME */
 #MainMenu,footer,header,.stDeployButton,
 [data-testid="stToolbar"],[data-testid="stDecoration"],
 [data-testid="stStatusWidget"],[data-testid="stSidebarCollapseButton"]{{display:none!important}}
 
-/* ─── SCROLLBAR ──────────────────────────────────────────────────────────── */
+/* SCROLLBAR */
 ::-webkit-scrollbar{{width:3px;height:3px}}
 ::-webkit-scrollbar-track{{background:transparent}}
 ::-webkit-scrollbar-thumb{{background:rgba(16,163,127,.18);border-radius:99px;transition:background .2s}}
 ::-webkit-scrollbar-thumb:hover{{background:rgba(16,163,127,.35)}}
 
-/* ─── SIDEBAR ────────────────────────────────────────────────────────────── */
+/* SIDEBAR */
 [data-testid="stSidebar"]{{
   background:{SURFACE}!important;
   border-right:1px solid {BORDER}!important;
@@ -179,7 +179,7 @@ input {{
   transform:translateX(1px)!important;
 }}
 
-/* ─── SIDEBAR ELEMENTS ───────────────────────────────────────────────────── */
+/* SIDEBAR ELEMENTS */
 .sb-logo{{display:flex;align-items:center;gap:.4rem;padding:.9rem 1rem .6rem}}
 .sb-mark{{
   width:28px;height:28px;border-radius:6px;overflow:hidden;
@@ -202,7 +202,7 @@ input {{
 .sb-title{{font-size:.7rem;color:{MUTED};line-height:1.4}}
 .sb-time{{font-size:.52rem;color:{DIM};margin-top:.04rem}}
 
-/* ─── HERO WRAP ──────────────────────────────────────────────────────────── */
+/* HERO WRAP */
 .v-hero-wrap{{
   display:flex;flex-direction:column;align-items:center;
   justify-content:center;min-height:92vh;
@@ -211,7 +211,7 @@ input {{
   margin:-2rem -1.5rem 0;
 }}
 
-/* Hero content entrance animations — staggered */
+/* Hero content entrance animations: staggered */
 .hero-badge{{
   display:inline-flex;align-items:center;gap:.35rem;
   font-size:.63rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
@@ -239,7 +239,7 @@ input {{
   will-change:transform,opacity;
 }}
 
-/* ─── HERO INPUT ─────────────────────────────────────────────────────────── */
+/* HERO INPUT */
 .v-hero-input-row{{
   max-width:680px;margin:0 auto;width:100%;
   animation:fadeInUp .7s cubic-bezier(.22,1,.36,1) .48s both;
@@ -276,7 +276,7 @@ input {{
   transform:translateY(-1px)!important;
 }}
 
-/* ─── CHIP BUTTONS ──────────────────────────────────────────────────────── */
+/* CHIP BUTTONS */
 div.v-chip-rows{{
   max-width:580px;margin:1.4rem auto 0;
   animation:fadeInUp .7s cubic-bezier(.22,1,.36,1) .6s both;
@@ -294,7 +294,7 @@ div.v-chip-rows .stButton button:hover{{
   color:{TEXT}!important;transform:translateY(-2px)!important;
 }}
 
-/* ─── NAV ────────────────────────────────────────────────────────────────── */
+/* NAV */
 .v-nav{{
   display:flex;align-items:center;justify-content:space-between;
   padding:.55rem 1.5rem;background:rgba(43,38,35,.88);
@@ -324,10 +324,10 @@ div.v-chip-rows .stButton button:hover{{
   animation:blink 2s infinite;
 }}
 
-/* ─── RESULTS STREAM ─────────────────────────────────────────────────────── */
+/* RESULTS STREAM */
 .v-stream{{max-width:760px;margin:0 auto;padding:1.5rem 1.5rem 9rem}}
 
-/* ─── SCENARIO BAR ───────────────────────────────────────────────────────── */
+/* SCENARIO BAR */
 .v-scenario{{
   display:flex;align-items:center;gap:.55rem;
   padding:.55rem .9rem;margin-bottom:1.1rem;
@@ -338,7 +338,7 @@ div.v-chip-rows .stButton button:hover{{
 .v-scenario-lbl{{font-size:.54rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:{ACCENT};flex-shrink:0}}
 .v-scenario-txt{{font-size:.86rem;color:{TEXT};font-weight:400}}
 
-/* ─── CARDS ──────────────────────────────────────────────────────────────── */
+/* CARDS */
 .v-card{{
   background:{SURFACE};border:1.5px solid {BORDER};border-radius:12px;
   margin-bottom:.75rem;overflow:hidden;
@@ -361,7 +361,7 @@ div.v-chip-rows .stButton button:hover{{
 .v-card-title{{font-size:.56rem;font-weight:700;text-transform:uppercase;letter-spacing:.14em;color:{MUTED}}}
 .v-card-body{{padding:.9rem 1rem 1rem}}
 
-/* ─── LEAD CARD ──────────────────────────────────────────────────────────── */
+/* LEAD CARD */
 .v-lead{{
   background:{SURFACE};border:1.5px solid;border-left-width:3px;
   border-radius:12px;padding:1.2rem;margin-bottom:.75rem;
@@ -393,7 +393,7 @@ div.v-chip-rows .stButton button:hover{{
 .v-lead-mi{{font-size:.63rem;color:{DIM}}}
 .v-lead-mv{{color:{MUTED};font-weight:600}}
 
-/* ─── SCORE CARD ─────────────────────────────────────────────────────────── */
+/* SCORE CARD */
 .v-score{{
   display:flex;align-items:center;gap:1.1rem;
   background:{SURFACE};border:1.5px solid {BORDER};border-radius:12px;
@@ -426,7 +426,7 @@ div.v-chip-rows .stButton button:hover{{
   transition:background .15s,border-color .15s;
 }}
 
-/* ─── WHY SECTION ────────────────────────────────────────────────────────── */
+/* WHY SECTION */
 .v-reason{{
   display:flex;gap:.55rem;align-items:flex-start;
   padding:.5rem 0;border-bottom:1px solid #2E3240;
@@ -441,12 +441,12 @@ div.v-chip-rows .stButton button:hover{{
 .v-rd{{font-size:.7rem;color:{MUTED};line-height:1.7}}
 .v-rtag{{font-size:.52rem;font-weight:600;padding:.1rem .34rem;border-radius:3px;border:1px solid;letter-spacing:.02em}}
 
-/* ─── SECTOR CHARTS ──────────────────────────────────────────────────────── */
+/* SECTOR CHARTS */
 .v-fc-n{{font-size:.54rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:{DIM};margin-bottom:.06rem}}
 .v-fc-p{{font-size:1rem;font-weight:600;letter-spacing:-.02em;line-height:1.2}}
 .v-fc-s{{font-size:.58rem;color:{DIM};margin-top:.04rem}}
 
-/* ─── COMPANY EXPOSURE ───────────────────────────────────────────────────── */
+/* COMPANY EXPOSURE */
 .v-co{{
   display:flex;align-items:center;gap:.6rem;padding:.45rem 0;
   border-bottom:1px solid {BORDER};
@@ -464,7 +464,7 @@ div.v-chip-rows .stButton button:hover{{
 }}
 .v-co-pct{{flex:0 0 48px;text-align:right;font-size:.78rem;font-weight:600;font-variant-numeric:tabular-nums}}
 
-/* ─── ACTIONS ────────────────────────────────────────────────────────────── */
+/* ACTIONS */
 .v-act{{
   display:flex;gap:.55rem;padding:.45rem 0;border-bottom:1px solid {BORDER};
   align-items:flex-start;
@@ -475,16 +475,16 @@ div.v-chip-rows .stButton button:hover{{
 .v-act-n{{flex:0 0 18px;font-size:.65rem;color:{DIM};font-weight:700;text-align:right;padding-top:2px}}
 .v-act-t{{font-size:.76rem;color:{MUTED};line-height:1.7}}
 
-/* ─── CONFIDENCE ─────────────────────────────────────────────────────────── */
+/* CONFIDENCE */
 .v-conf{{display:flex;gap:1.2rem;padding:.55rem 0 0;border-top:1px solid {BORDER};margin-top:.5rem;flex-wrap:wrap}}
 .v-conf-i{{font-size:.6rem;color:{DIM}}}
 .v-conf-v{{color:{MUTED};font-weight:600}}
 .v-conf-note{{font-size:.58rem;color:{DIM};margin-top:.35rem;line-height:1.6;font-style:italic}}
 
-/* ─── MAP LEGEND ─────────────────────────────────────────────────────────── */
+/* MAP LEGEND */
 .v-legend{{display:flex;gap:.85rem;padding:.2rem 1rem .55rem;font-size:.57rem;color:{DIM}}}
 
-/* ─── ERROR CARD ─────────────────────────────────────────────────────────── */
+/* ERROR CARD */
 .v-err{{
   background:rgba(248,113,113,.1);border-left:3px solid {RED};
   padding:.7rem 1rem;border-radius:0 7px 7px 0;
@@ -492,7 +492,7 @@ div.v-chip-rows .stButton button:hover{{
   animation:fadeInUp .4s ease both;
 }}
 
-/* ─── BOTTOM FIXED INPUT ─────────────────────────────────────────────────── */
+/* BOTTOM FIXED INPUT */
 .v-bottom{{
   position:fixed;bottom:0;left:220px;right:0;
   padding:.7rem 1.5rem .9rem;
@@ -525,7 +525,7 @@ div.v-chip-rows .stButton button:hover{{
 }}
 .v-bot-send button:active{{transform:scale(.96)!important}}
 
-/* ─── THINKING LOADER ────────────────────────────────────────────────────── */
+/* THINKING LOADER */
 .thinking{{
   display:flex;align-items:center;gap:.55rem;
   padding:5rem 0;justify-content:center;
@@ -541,7 +541,7 @@ div.v-chip-rows .stButton button:hover{{
 .t-dot:nth-child(3){{animation-delay:.24s;height:12px}}
 .t-txt{{font-size:.83rem;color:{MUTED};margin-left:.3rem;letter-spacing:-.01em}}
 
-/* ─── GLOBAL BUTTON DEFAULTS ─────────────────────────────────────────────── */
+/* GLOBAL BUTTON DEFAULTS */
 .stButton button{{
   background-color:{BG_DARK}!important;
   color:{MUTED}!important;
@@ -557,7 +557,7 @@ div.v-chip-rows .stButton button:hover{{
 }}
 .stButton button:focus{{box-shadow:none!important;outline:none!important}}
 
-/* ─── SPECIFIC HERO & BOTTOM BUTTONS ─────────────────────────────────────── */
+/* SPECIFIC HERO & BOTTOM BUTTONS */
 .stButton button[kind="primary"]{{
   background-color:{ACCENT}!important;
   color:#ffffff!important;
@@ -570,7 +570,7 @@ div.v-chip-rows .stButton button:hover{{
   transform:translateY(-1px)!important;
 }}
 
-/* ─── NEW SIMULATION BUTTON (sidebar) ────────────────────────────────────── */
+/* NEW SIMULATION BUTTON (sidebar) */
 [data-testid="stSidebar"] .stButton>button[kind="secondary"]{{
   border:1px solid {BORDER}!important;
   border-radius:8px!important;
@@ -584,7 +584,7 @@ div.v-chip-rows .stButton button:hover{{
   transform:translateY(-1px)!important;
 }}
 
-/* ─── RESPONSIVE ─────────────────────────────────────────────────────────── */
+/* RESPONSIVE */
 @media (max-width: 900px){{
   .block-container{{max-width:100%!important;padding:1rem .8rem 7rem!important}}
   .v-stream{{max-width:100%!important;padding:1rem .8rem 8rem!important}}
@@ -599,13 +599,13 @@ div.v-chip-rows .stButton button:hover{{
 </style>
 """, unsafe_allow_html=True)
 
-# ── Chip click ───────────────────────────────────────────────────────────────
+# Chip click
 if st.session_state.chip_query:
     st.session_state.pending = st.session_state.chip_query
     st.session_state.chip_query = None
     st.rerun()
 
-# ── Run simulation ───────────────────────────────────────────────────────────
+# Run simulation
 if st.session_state.pending:
     query = st.session_state.pending
     st.session_state.pending = None
@@ -634,19 +634,17 @@ if st.session_state.pending:
 
 has_results = bool(st.session_state.conversation)
 
-# ════════════════════════════════════════════════════════════════════════════
-# STATE 1 — LANDING
-# ════════════════════════════════════════════════════════════════════════════
+# STATE 1: LANDING
 if not has_results:
-    # Hero text — pure HTML, no widgets inside
+    # Hero text, pure HTML, no widgets inside
     st.markdown(f"""
     <div class='v-hero-wrap'>
-      <div class='hero-badge'><span class='hero-badge-dot'></span>Geopolitical Intelligence Platform</div>
-      <div class='hero-h'>See the risk <em>before</em> the world does.</div>
-      <div class='hero-sub'>Type any global scenario. VORq simulates sector impacts, causal chains, who gets hit, what to do — instantly.</div>
+      <div class='hero-badge'><span class='hero-badge-dot'></span>Geopolitical risk simulator</div>
+      <div class='hero-h'>What would it <em>hit</em> first?</div>
+      <div class='hero-sub'>Type a scenario. VORq estimates which sectors it would reach, how it spreads between them, and which companies are exposed.</div>
     </div>""", unsafe_allow_html=True)
 
-    # Streamlit input row — outside hero div, below hero text
+    # Streamlit input row, outside hero div, below hero text
     # CSS class applied via wrapper
     st.markdown("<div class='v-hero-input-row'>", unsafe_allow_html=True)
     c1, c2 = st.columns([7, 2], gap="small")
@@ -657,7 +655,7 @@ if not has_results:
         send = st.button("Simulate →", key="hero_send", use_container_width=True, type="primary")
     st.markdown("</div>", unsafe_allow_html=True)
 
-    # Scenario chips — 3+2 layout (centered, wrapping)
+    # Scenario chips, 3+2 layout (centered, wrapping)
     # Row 1: 3 chips
     chip_row1 = CHIP_META[:3]
     chip_row2 = CHIP_META[3:]
@@ -673,9 +671,7 @@ if not has_results:
     if send and q.strip():
         st.session_state.pending = q.strip(); st.rerun()
 
-# ════════════════════════════════════════════════════════════════════════════
-# STATE 2 — RESULTS
-# ════════════════════════════════════════════════════════════════════════════
+# STATE 2: RESULTS
 else:
     # SIDEBAR
     with st.sidebar:
@@ -750,12 +746,12 @@ else:
         pctl = PCTL.get(rl,"50")
         top_s= sa[0] if sa else None
 
-        # ── INTELLIGENCE BRIEF ────────────────────────────────────────────
+        # INTELLIGENCE BRIEF
         parts=[]
         if top_s: parts.append(f"<strong>{top_s['sector']}</strong> faces a <strong>{abs(top_s['impact_pct']):.0f}% {top_s['direction']}</strong> impact")
         if ctrs:  parts.append(f"with primary exposure in <strong>{' and '.join(c['name'] for c in ctrs[:2])}</strong>")
         parts.append(f"Peak disruption in <strong>{pk_d} days</strong>, recovery ~<strong>{rec_m} months</strong>.")
-        lead = " — ".join(parts[:2])+". "+parts[-1] if len(parts)>2 else ". ".join(parts)
+        lead = ". ".join(parts[:2])+". "+parts[-1] if len(parts)>2 else ". ".join(parts)
 
         st.markdown(f"""
         <div class='v-lead' style='border-color:{rc}30;border-left-color:{rc}'>
@@ -769,7 +765,7 @@ else:
           </div>
         </div>""", unsafe_allow_html=True)
 
-        # ── RISK SCORE + GAUGE ────────────────────────────────────────────
+        # RISK SCORE + GAUGE
         angle=min(rs/100,1.0)*180; rg=32; cxg=40; cyg=44
         x1=cxg-rg; x2t=cxg+rg
         er=math.radians(180-angle)
@@ -792,7 +788,7 @@ else:
           </div>
         </div>""", unsafe_allow_html=True)
 
-        # ── PROBABILISTIC OUTLOOK ────────────────────────────────────────
+        # PROBABILISTIC OUTLOOK
         exp_sev = float(tree_stats.get("expected_severity", 0.0))
         p_panic = float(tree_stats.get("p_panic", 0.0))
         p_global = float(tree_stats.get("p_global_contagion", 0.0))
@@ -873,11 +869,11 @@ else:
             st.plotly_chart(fig_dist, use_container_width=True, config={"displayModeBar": False})
             st.markdown("</div>", unsafe_allow_html=True)
 
-        # ── WHY THIS HAPPENS ──────────────────────────────────────────────
+        # WHY THIS HAPPENS
         rows=""
         for s in sa[:5]:
             sl=_sl(s["impact_pct"]); sc=_rc(sl)
-            desc=CAUSAL.get(s["sector"],f"{s['impact_pct']:+.1f}% — cascading disruption across interconnected trade and supply networks.")
+            desc=CAUSAL.get(s["sector"],f"{s['impact_pct']:+.1f}%, cascading disruption across interconnected trade and supply networks.")
             rows+=f"""<div class='v-reason'>
               <div class='v-rdot' style='background:{sc}'></div>
               <div class='v-rbody'>
@@ -890,7 +886,7 @@ else:
           <div class='v-card-body'>{rows}</div>
         </div>""", unsafe_allow_html=True)
 
-        # ── SECTOR OUTLOOK ────────────────────────────────────────────────
+        # SECTOR OUTLOOK
         top_sec=sorted(ii,key=lambda x:abs(x["impact_pct"]),reverse=True)[:3]
         if top_sec:
             st.markdown("""<div class='v-card'><div class='v-card-hdr'><div class='v-card-hdr-line' style='background:"""+ACCENT+"""'></div><span class='v-card-title'>Who Gets Hit · Sector Outlook</span></div>""",unsafe_allow_html=True)
@@ -927,7 +923,7 @@ else:
                       <div class='v-fc-s'>24-mo · {ll}</div></div>""",unsafe_allow_html=True)
             st.markdown("</div>",unsafe_allow_html=True)
 
-        # ── MAP ───────────────────────────────────────────────────────────
+        # MAP
         country_impacts=sim.get("country_impacts",[])
         LATS={"US":37.09,"CN":35.86,"IN":20.59,"JP":36.2,"DE":51.16,"GB":55.37,"FR":46.2,
               "RU":61.5,"BR":-14.2,"AU":-25.7,"KR":35.9,"TW":23.7,"SA":23.9,"CA":56.1,
@@ -962,7 +958,7 @@ else:
               <span style='color:{YELLOW}'>● Moderate</span><span style='color:{GREEN}'>● Stable</span>
             </div></div>""",unsafe_allow_html=True)
 
-        # ── COMPANY EXPOSURE ──────────────────────────────────────────────
+        # COMPANY EXPOSURE
         if ci:
             mx=max(abs(c["expected_impact_pct"]) for c in ci) or 1
             co_rows="".join(f"""<div class='v-co'>
@@ -974,7 +970,7 @@ else:
               <div class='v-card-hdr'><div class='v-card-hdr-line' style='background:{ACCENT}'></div><span class='v-card-title'>Company Exposure</span></div>
               <div class='v-card-body'>{co_rows}</div></div>""",unsafe_allow_html=True)
 
-        # ── WHAT TO DO ────────────────────────────────────────────────────
+        # WHAT TO DO
         if mits:
             acts="".join(f"""<div class='v-act'>
               <span class='v-act-n'>{j}</span><span class='v-act-t'>{m}</span></div>""" for j,m in enumerate(mits[:5],1))
@@ -982,7 +978,7 @@ else:
             ep=max(0.0,min(float(conf.get("event_parsing",0.0)),1.0))*100
             nsrc=max(1,len(ii)+len(ci))
             lv="high" if ov>70 else "moderate" if ov>45 else "baseline"
-            note=f"This is a {lv}-confidence assessment derived from causal propagation across {nsrc} data sources. Confidence reflects scenario match to historical patterns — not the severity of the event itself."
+            note=f"This is a {lv}-confidence assessment derived from causal propagation across {nsrc} data sources. Confidence reflects scenario match to historical patterns, not the severity of the event itself."
             st.markdown(f"""<div class='v-card'>
               <div class='v-card-hdr'><div class='v-card-hdr-line' style='background:{ACCENT}'></div><span class='v-card-title'>What to Do · Recommended Actions</span></div>
               <div class='v-card-body'>{acts}

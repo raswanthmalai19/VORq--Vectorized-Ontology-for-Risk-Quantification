@@ -1,7 +1,7 @@
 {
   "metadata": {
     "version": "2.0.0",
-    "description": "VORq Probabilistic Causal Knowledge Graph — 10 event types, 8 sectors",
+    "description": "VORq Probabilistic Causal Knowledge Graph, 10 event types, 8 sectors",
     "nodes": 22,
     "edges": 48
   },
@@ -50,7 +50,7 @@
   "causal_links": [
     {
       "source": "war_taiwan", "target": "Technology & Semiconductors", "impact": -0.85,
-      "mechanism": "Primary fabs & R&D are concentrated in conflict zones — export controls freeze chip supply and IP licensing instantly."
+      "mechanism": "Primary fabs & R&D are concentrated in conflict zones, export controls freeze chip supply and IP licensing instantly."
     },
     {
       "source": "war_taiwan", "target": "Defense & Aerospace", "impact": 0.45,

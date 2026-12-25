@@ -1,33 +1,12 @@
-# VORQ Colab Training
+# Training and experiments
 
-This folder contains Google Colab notebooks for GPU-intensive training tasks.
+These notebooks are easier to run in [Google Colab](https://colab.research.google.com/) than on a laptop. The saved run of the first one was on a CPU and took about two minutes.
 
-> ⚠️ **Do NOT run these locally.** Open them in [Google Colab](https://colab.research.google.com/) where a free T4/A100 GPU is available.
+| Notebook | What it does | Used by the app |
+| --- | --- | --- |
+| `01_train_event_extractor.ipynb` | fine-tunes DistilBERT to name the event type | yes, if you copy the weights |
+| `02_tvp_var_training.ipynb` | rolling VAR on FRED data | no |
+| `03_agent_based_simulation.ipynb` | agents panicking and recovering in a market shock | no |
+| `04_bayesian_network_learning.ipynb` | fits the probability tables from generated samples | no |
 
-## Notebooks
-
-| Notebook | Description | GPU Needed |
-|----------|-------------|-----------|
-| `01_train_event_extractor.ipynb` | Fine-tunes DistilBERT on GDELT event classification | T4 recommended |
-
-## How to Use
-
-1. Upload the notebook to Google Colab (or open via GitHub)
-2. Set runtime to **GPU** (Runtime → Change runtime type → GPU)
-3. Run all cells
-4. Download trained model weights to `vorq/models/event_extractor/`
-
-## After Training
-
-Copy trained model weights back to your local machine and place in:
-```
-VORQ/
-└── vorq/
-    └── models/
-        └── event_extractor/    ← put model here
-            ├── config.json
-            ├── pytorch_model.bin
-            └── tokenizer_config.json
-```
-
-Then the `EventExtractor` in `notebooks/02_engine_core.ipynb` will automatically use the fine-tuned model for higher accuracy.
+After the first notebook, copy everything in `vorq_model_output/best_model` to `vorq/models/event_classifier/`, so that `model.safetensors` sits next to `config.json`. Restart the API and `/health` should say the model is loaded.

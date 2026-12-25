@@ -1,7 +1,7 @@
 """
-VORq API v3.0 — Institutional-Grade Risk Intelligence Engine.
+VORq API.
 
-Integrates:
+Puts together:
 - DistilBERT + keyword hybrid event classification
 - Bayesian Network for multi-branch scenario generation
 - Structural Causal Model with regime-aware 3-hop cascades
@@ -46,7 +46,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# ── Company sector sensitivities (realistic exposures by sector) ──────────────
+# Company sector sensitivities (realistic exposures by sector)
 # Maps sector name to a dict of {company: sensitivity_multiplier}
 # Sensitivity 1.0 = normal exposure, 1.2 = high exposure, 0.8 = low exposure
 COMPANY_SENSITIVITIES = {
@@ -76,19 +76,19 @@ COMPANY_SENSITIVITIES = {
     },
 }
 
-# ── Load Knowledge Graph ──────────────────────────────────────────────────────
+# Load Knowledge Graph
 GRAPH_PATH = os.path.join(os.path.dirname(__file__), "vorq_knowledge_graph.json")
 try:
     with open(GRAPH_PATH, "r") as f:
         KG = json.load(f)
-    logger.info("Knowledge graph loaded — %d causal links, %d sectors",
+    logger.info("Knowledge graph loaded, %d causal links, %d sectors",
                 len(KG.get("causal_links", [])), len(KG.get("sectors", {})))
 except FileNotFoundError:
     KG = {"sectors": {}, "causal_links": [], "mitigations": {}}
     logger.warning("Knowledge graph not found at %s", GRAPH_PATH)
 
 
-# ── Request / Response models ────────────────────────────────────────────────
+# Request / Response models
 class SimulationRequest(BaseModel):
     scenario_text: str = Field(..., min_length=1, max_length=2000)
     mc_iterations: int = Field(default=2000, ge=200, le=10000)
@@ -98,7 +98,7 @@ class QuickScoreRequest(BaseModel):
     scenario_text: str = Field(..., min_length=1, max_length=2000)
 
 
-# ── Fat-Tailed Monte Carlo Engine ────────────────────────────────────────────
+# Fat-Tailed Monte Carlo Engine
 def fat_tailed_monte_carlo(
     sector_impacts: dict,
     regime: str = "slowdown",
@@ -107,13 +107,13 @@ def fat_tailed_monte_carlo(
     random_seed: Optional[int] = None,
 ) -> dict:
     """
-    Institutional-grade Monte Carlo with:
+    Monte Carlo over the sector impacts:
     - Student-t distribution (df=4) for fat tails
-    - GARCH-style volatility clustering
+    - noise grows after an extreme draw and shrinks after a mild one
     - Regime-dependent variance scaling
     - VaR and CVaR (Expected Shortfall)
-    - BOUNDED outputs: ensures impacts stay realistic [-80%, +30%]
-    - Full PDF output for UI rendering
+    - impacts clamped to [-80%, +30%]
+    - histogram bins for the UI chart
     """
     if not sector_impacts:
         return _empty_mc_result()
@@ -124,7 +124,7 @@ def fat_tailed_monte_carlo(
     }.get(regime, 1.0)
 
     # Student-t degrees of freedom (lower = fatter tails)
-    df = 4  # institutional standard for crisis modeling
+    df = 4
     rng = np.random.default_rng(random_seed)
 
     all_scores = []
@@ -140,7 +140,7 @@ def fat_tailed_monte_carlo(
             base_vol = abs(imp) * 0.20 * vol_scale
             noise = float(rng.standard_t(df=df)) * base_vol
 
-            # GARCH-like: amplify noise if previous iteration was extreme
+            # amplify noise if the previous draw was extreme
             if i > 0 and len(all_scores) > 0:
                 prev_score = all_scores[-1]
                 if prev_score > 75:
@@ -173,7 +173,7 @@ def fat_tailed_monte_carlo(
 
     scores = np.array(all_scores)
 
-    # ── Core statistics ──────────────────────────────────────────────────
+    # Core statistics
     mean_score = float(np.mean(scores))
     median_score = float(np.median(scores))
     std_score = _safe_float(np.std(scores))
@@ -184,12 +184,12 @@ def fat_tailed_monte_carlo(
         skewness = _safe_float(sp_stats.skew(scores))
         kurtosis = _safe_float(sp_stats.kurtosis(scores))
 
-    # ── VaR and CVaR ─────────────────────────────────────────────────────
+    # VaR and CVaR
     var_95 = float(np.percentile(scores, 95))
     var_99 = float(np.percentile(scores, 99))
     cvar_95 = float(np.mean(scores[scores >= var_95])) if np.any(scores >= var_95) else var_95
 
-    # ── Probability density (for UI histogram) ───────────────────────────
+    # Probability density (for UI histogram)
     hist_counts, hist_edges = np.histogram(scores, bins=25, density=True)
     pdf_bins = []
     for j in range(len(hist_counts)):
@@ -198,7 +198,7 @@ def fat_tailed_monte_carlo(
             "density": round(float(hist_counts[j]), 6),
         })
 
-    # ── Sector-level VaR ─────────────────────────────────────────────────
+    # Sector-level VaR
     sector_risk_detail = {}
     for sec, values in sector_score_matrix.items():
         arr = np.array(values) * 100  # convert to percentage
@@ -258,7 +258,7 @@ def _stable_seed(*parts: str) -> int:
     return int.from_bytes(digest, "big") & 0xFFFFFFFF
 
 
-# ── Risk level from score ────────────────────────────────────────────────────
+# Risk level from score
 def _risk_level(score: float) -> str:
     if score > 80: return "CRITICAL"
     if score > 65: return "HIGH"
@@ -267,11 +267,11 @@ def _risk_level(score: float) -> str:
     return "LOW"
 
 
-# ── Endpoints ────────────────────────────────────────────────────────────────
+# Endpoints
 
 @app.get("/health")
 async def health():
-    """Health check — API, model, and engine status."""
+    """Health check: API, model, and engine status."""
     model = get_model_status()
     model_status = "loaded" if model["loaded"] else "not_loaded"
 
@@ -293,34 +293,34 @@ async def health():
 @app.post("/simulate")
 async def simulate(req: SimulationRequest):
     """
-    V3 Full simulation pipeline:
+    Full simulation pipeline:
     1. Classify scenario → event type (ML or keyword hybrid)
     2. Generate Bayesian scenario tree (multi-branch probabilities)
     3. Detect macro regime via FRED
     4. Build dynamic causal graph → propagate shock (3-hop)
     5. Fat-tailed Monte Carlo (Student-t, VaR, CVaR)
     6. Validate & log prediction
-    7. Return institutional-grade intelligence report
+    7. Return the report
     """
     text = req.scenario_text.strip()
     if not text:
         return {"error": "Empty scenario text."}
 
-    # ── Step 1: Classify event ────────────────────────────────────────────
+    # Step 1: Classify event
     classification = classify_event(text)
     event_label = classification["label"]
     event_confidence = classification["confidence"]
     event_method = classification["method"]
 
-    # ── Step 2: Bayesian scenario tree ────────────────────────────────────
+    # Step 2: Bayesian scenario tree
     scenario_tree = generate_scenario_tree(event_label, event_confidence)
 
-    # ── Step 3: Macro regime detection ────────────────────────────────────
+    # Step 3: Macro regime detection
     fred = get_fred_client()
     macro_context = fred.get_macro_context()
     regime = macro_context.get("regime", "slowdown")
 
-    # ── Step 4: Build causal graph & propagate shock ──────────────────────
+    # Step 4: Build causal graph & propagate shock
     entities = extract_entities(text)
     shock_id = map_event_to_shock_id(event_label, text)
 
@@ -354,7 +354,7 @@ async def simulate(req: SimulationRequest):
     sector_impacts = dict(sorted(sector_impacts.items(), key=lambda x: x[0]))
     mechanisms = propagation.get("mechanisms", {})
 
-    # ── Step 5: Fat-tailed Monte Carlo ────────────────────────────────────
+    # Step 5: Fat-tailed Monte Carlo
     simulation_seed = _stable_seed(text, event_label, regime, str(req.mc_iterations))
     mc_result = fat_tailed_monte_carlo(
         sector_impacts, regime=regime, iterations=req.mc_iterations,
@@ -364,7 +364,7 @@ async def simulate(req: SimulationRequest):
     risk_score = mc_result["risk_distribution"]["mean"]
     risk_lvl = _risk_level(risk_score)
 
-    # ── Step 6: Log prediction for validation ─────────────────────────────
+    # Step 6: Log prediction for validation
     validator = get_validator()
     validator.log_prediction(
         event_label=event_label,
@@ -374,14 +374,14 @@ async def simulate(req: SimulationRequest):
         scenario_text=text,
     )
 
-    # ── Step 7: Assemble response ─────────────────────────────────────────
+    # Step 7: Assemble response
     total_neg = sum(abs(v) for v in sector_impacts.values() if v < 0)
     worst_sector = min(sector_impacts, key=sector_impacts.get) if sector_impacts else "Unknown"
 
     # Country impacts
     country_impacts = get_country_impacts(event_label, entities["countries"])
 
-    # Company impacts — use realistic sector sensitivities instead of random noise
+    # Company impacts, use realistic sector sensitivities instead of random noise
     companies = []
     company_rng = np.random.default_rng(_stable_seed(text, event_label, "companies"))
     for sec, imp in sector_impacts.items():
@@ -417,7 +417,7 @@ async def simulate(req: SimulationRequest):
         m_list = KG.get("mitigations", {}).get(sec, [])
         raw_mitigations.extend(m_list)
 
-    # ── Build V3 response ─────────────────────────────────────────────────
+    # Build V3 response
     evt = {
         "entities": {
             "countries": [{"name": c["name"]} for c in entities["countries"][:4]],
@@ -501,7 +501,7 @@ async def simulate(req: SimulationRequest):
         },
     }
 
-    # ── V3 additions ──────────────────────────────────────────────────────
+    # V3 additions
     v3 = {
         "scenario_tree": scenario_tree,
         "risk_analytics": {
@@ -523,7 +523,7 @@ async def simulate(req: SimulationRequest):
         "causal_analysis": {
             "impact_chains": propagation.get("impact_chains", [])[:10],
             "propagation_stats": propagation.get("propagation_stats", {}),
-            # 🟢 Add calibration transparency
+            # show which limits were applied
             "calibration": {
                 "impact_bounds": "[-80%, +30%]",
                 "shock_intensity": round(severity, 4),

@@ -1,5 +1,5 @@
 """
-VORq Structural Causal Model — Dynamic, regime-aware graph traversal.
+VORq Structural Causal Model: Dynamic, regime-aware graph traversal.
 
 Replaces the static 2-hop JSON graph with a dynamic causal engine that:
 - Adjusts impact weights based on economic regime (crisis vs calm)
@@ -16,7 +16,7 @@ import networkx as nx
 logger = logging.getLogger("vorq.causal_model")
 
 
-# ── Regime multipliers ───────────────────────────────────────────────────────
+# Regime multipliers
 # During a crisis regime, negative shocks amplify; positive shocks dampen.
 REGIME_MULTIPLIERS = {
     "expansion":   {"negative": 0.7,  "positive": 1.2},  # Good times buffer negatives
@@ -25,9 +25,8 @@ REGIME_MULTIPLIERS = {
     "crisis":      {"negative": 1.6,  "positive": 0.5},  # Extreme amplification
 }
 
-# ── Historical event calibration (realistic bounds based on actual crises) ────
-# These are the worst-case impacts observed in comparable historical events.
-# Source: 2008 crisis, COVID, 9/11, JFK assassination, etc.
+# Limits per event type. Set by hand with the listed events in mind,
+# not fitted to market data.
 HISTORICAL_CALIBRATION = {
     "war": {
         "base_impact": -0.25,  # Historical average: -15% to -35%
@@ -81,7 +80,7 @@ HISTORICAL_CALIBRATION = {
     },
 }
 
-# ── Sector cross-coupling matrix (additional 2nd/3rd order effects) ──────────
+# Sector cross-coupling matrix (additional 2nd/3rd order effects)
 # These represent structural dependencies between sectors that exist
 # regardless of the specific shock type.
 SECTOR_COUPLINGS = {
@@ -107,7 +106,7 @@ class CausalGraph:
         """
         Args:
             knowledge_graph: The VORq JSON knowledge graph.
-            regime: Current economic regime — one of expansion/slowdown/contraction/crisis.
+            regime: Current economic regime, one of expansion/slowdown/contraction/crisis.
             shock_intensity: Shock severity multiplier (0.0 to 1.0).
                 - 0.3 = mild shock (e.g., minor trade dispute)
                 - 0.5 = moderate shock (typical scenario)
@@ -206,7 +205,7 @@ class CausalGraph:
             }
         """
         if shock_id not in self.graph:
-            logger.warning("Shock '%s' not in graph — trying fallback", shock_id)
+            logger.warning("Shock '%s' not in graph, trying fallback", shock_id)
             return self._empty_propagation()
 
         # Get historical calibration limits for this event type
@@ -234,27 +233,27 @@ class CausalGraph:
 
                 # Impact cascades with decay
                 if depth == 0:
-                    # Direct shock impact — no decay
+                    # Direct shock impact, no decay
                     hop_impact = edge_weight
                 else:
-                    # Cascading impact — decay + non-linear amplification
+                    # Cascading impact, decay + non-linear amplification
                     hop_impact = cum_impact * edge_weight * decay_factor
 
                 # Apply non-linear amplification for severe impacts
                 if abs(hop_impact) > 0.5:
                     hop_impact *= 1.15  # amplify extreme impacts
 
-                # 🟢 Apply shock intensity variable
+                # Scale by shock intensity
                 hop_impact = hop_impact * self.shock_intensity
 
-                # 🟢 HARD LIMIT: Clamp to realistic bounds [-0.80, 0.30]
+                # Clamp to [-0.80, 0.30]
                 hop_impact = max(min(hop_impact, 0.30), -0.80)
 
-                # 🟢 Historical calibration: enforce event-specific maximum
+                # Keep within the limit set for this event type
                 if event_type and cal_limits:
                     hop_impact = max(hop_impact, max_allowed_impact)
 
-                # 🔴 HARD LIMIT: Clamp all impacts to realistic bounds [-0.80, 0.30]
+                # Clamp again in case the event limit raised it
                 hop_impact = max(min(hop_impact, 0.30), -0.80)
 
                 if abs(hop_impact) < min_impact:
@@ -345,7 +344,7 @@ class CausalGraph:
         }
 
 
-# ── Singleton holder ─────────────────────────────────────────────────────────
+# Singleton holder
 _causal_graph: Optional[CausalGraph] = None
 
 

@@ -1,5 +1,5 @@
 """
-Tests for VORq Knowledge Graph — validates structure and causal chain logic.
+Tests for VORq Knowledge Graph: validates structure and causal chain logic.
 """
 
 import json

@@ -1,5 +1,5 @@
 """
-Tests for VORq Event Extractor — validates ML classification, entity extraction,
+Tests for VORq Event Extractor: validates ML classification, entity extraction,
 and event-to-shock mapping for all 10 event types.
 """
 
@@ -14,7 +14,7 @@ from vorq.engine.event_extractor import (
 )
 
 
-# ── Classification tests (works with model OR keyword fallback) ──────────────
+# Classification tests (works with model OR keyword fallback)
 
 class TestClassifyEvent:
     """Test event classification across all 10 categories."""
@@ -88,7 +88,7 @@ class TestKeywordClassify:
         assert result["label"] == "war"
 
 
-# ── Entity extraction tests ──────────────────────────────────────────────────
+# Entity extraction tests
 
 class TestExtractEntities:
     """Test country/region extraction from scenario text."""
@@ -127,7 +127,7 @@ class TestExtractEntities:
             assert "lon" in c
 
 
-# ── Country impact tests ─────────────────────────────────────────────────────
+# Country impact tests
 
 class TestGetCountryImpacts:
     """Test country impact generation."""
@@ -157,7 +157,7 @@ class TestGetCountryImpacts:
         assert len(impacts) <= 6
 
 
-# ── Shock ID mapping tests ───────────────────────────────────────────────────
+# Shock ID mapping tests
 
 class TestMapEventToShockId:
     """Test mapping of event labels to knowledge graph shock IDs."""

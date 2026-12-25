@@ -1,5 +1,5 @@
 """
-VORq FRED Client — Macroeconomic data integration via the free FRED API.
+VORq FRED Client: Macroeconomic data integration via the free FRED API.
 
 Fetches real macro indicators (GDP, CPI, VIX, oil, etc.), classifies the
 current economic regime, and provides shock severity modulation factors.
@@ -74,7 +74,7 @@ class FredClient:
         if self._fred is not None:
             return True
         if not self.api_key:
-            logger.info("No FRED API key — using fallback macro data")
+            logger.info("No FRED API key, using fallback macro data")
             return False
         try:
             from fredapi import Fred
@@ -82,7 +82,7 @@ class FredClient:
             logger.info("FRED client initialized (key: ...%s)", self.api_key[-4:])
             return True
         except Exception as e:
-            logger.warning("FRED client unavailable (%s) — using fallback macro data", e)
+            logger.warning("FRED client unavailable (%s), using fallback macro data", e)
             return False
 
     def _load_cache(self) -> Optional[dict]:
@@ -149,7 +149,7 @@ class FredClient:
                 self._save_cache(data)
                 return data
             except Exception as e:
-                logger.error("FRED fetch failed: %s — using fallback", e)
+                logger.error("FRED fetch failed: %s, using fallback", e)
 
         # Fallback
         fallback = dict(FALLBACK_MACRO)
@@ -218,7 +218,7 @@ class FredClient:
             score -= 3.0
         signals += 1
 
-        # VIX (inverse — high VIX = bad)
+        # VIX (inverse, high VIX = bad)
         if vix < 15:
             score += 1.5
         elif vix < 20:

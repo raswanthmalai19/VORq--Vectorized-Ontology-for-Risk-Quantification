@@ -14,7 +14,7 @@ from vorq.api.main import app
 client = TestClient(app)
 
 
-# ── /health ──────────────────────────────────────────────────────────────────
+# /health
 
 class TestHealth:
     def test_health_ok(self):
@@ -36,7 +36,7 @@ class TestHealth:
             assert e in engines, f"Engine '{e}' missing from health check"
 
 
-# ── /simulate ────────────────────────────────────────────────────────────────
+# /simulate
 
 class TestSimulateV3:
     """Test all 10 scenario types with V3 response schema."""
@@ -162,7 +162,7 @@ class TestSimulateV3:
             assert sectors["Healthcare & Pharma"] > 0, "Healthcare should be positive during pandemic"
 
 
-# ── /quick-score ─────────────────────────────────────────────────────────────
+# /quick-score
 
 class TestQuickScore:
     def test_quick_score_has_regime(self):
@@ -178,7 +178,7 @@ class TestQuickScore:
         assert len(data["top_sectors"]) > 0
 
 
-# ── /macro-context ───────────────────────────────────────────────────────────
+# /macro-context
 
 class TestMacroContext:
     def test_macro_context(self):
@@ -194,7 +194,7 @@ class TestMacroContext:
         assert "recovery_speed" in mod
 
 
-# ── /scenario-tree ───────────────────────────────────────────────────────────
+# /scenario-tree
 
 class TestScenarioTree:
     def test_scenario_tree_war(self):
@@ -214,7 +214,7 @@ class TestScenarioTree:
         assert data["summary_stats"]["expected_severity"] < 0.6
 
 
-# ── /validation/calibration ──────────────────────────────────────────────────
+# /validation/calibration
 
 class TestValidation:
     def test_validation_endpoint(self):
@@ -224,7 +224,7 @@ class TestValidation:
         assert "total_predictions" in data
 
 
-# ── /graph and /labels ───────────────────────────────────────────────────────
+# /graph and /labels
 
 class TestLegacyEndpoints:
     def test_graph(self):

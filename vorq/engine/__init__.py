@@ -1,1 +1,1 @@
-# VORQ Engine — event extraction, graph traversal, risk scoring
+# VORQ Engine: event extraction, graph traversal, risk scoring

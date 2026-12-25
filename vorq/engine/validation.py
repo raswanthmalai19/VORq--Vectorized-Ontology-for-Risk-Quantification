@@ -1,5 +1,5 @@
 """
-VORq Validation Engine — Brier Score, ECE, calibration, and overconfidence metrics.
+VORq Validation Engine: Brier Score, ECE, calibration, and overconfidence metrics.
 
 Provides continuous calibration measurement so the system quantifies how
 well its probabilistic predictions align with real-world outcomes.
@@ -16,7 +16,7 @@ import numpy as np
 
 logger = logging.getLogger("vorq.validation")
 
-# ── Prediction log storage ───────────────────────────────────────────────────
+# Prediction log storage
 LOG_DIR = os.path.join(os.path.dirname(__file__), "..", "data")
 LOG_FILE = os.path.join(LOG_DIR, "prediction_log.json")
 
@@ -91,7 +91,7 @@ class PredictionValidator:
             }
             self._save_log()
 
-    # ── Core Metrics ─────────────────────────────────────────────────────────
+    # Core Metrics
 
     @staticmethod
     def brier_score(forecast_probs: List[float], actual_outcomes: List[int]) -> float:
@@ -316,18 +316,18 @@ class PredictionValidator:
 def _assess_calibration(brier: float, ece: float, oe: float) -> str:
     """Generate human-readable calibration assessment."""
     if brier < 0.15 and ece < 0.05:
-        return "EXCELLENT — Well-calibrated probabilistic predictions."
+        return "EXCELLENT: Well-calibrated probabilistic predictions."
     elif brier < 0.25 and ece < 0.10:
-        return "GOOD — Reasonably calibrated with minor systematic bias."
+        return "GOOD: Reasonably calibrated with minor systematic bias."
     elif oe > 0.15:
-        return "WARNING — Significant overconfidence detected. Predictions consistently exceed actual accuracy."
+        return "WARNING: Significant overconfidence detected. Predictions consistently exceed actual accuracy."
     elif brier < 0.35:
-        return "MODERATE — Predictions show meaningful signal but calibration needs improvement."
+        return "MODERATE: Predictions show meaningful signal but calibration needs improvement."
     else:
-        return "POOR — Predictions are poorly calibrated. Model retraining recommended."
+        return "POOR: Predictions are poorly calibrated. Model retraining recommended."
 
 
-# ── Singleton ────────────────────────────────────────────────────────────────
+# Singleton
 _validator: Optional[PredictionValidator] = None
 
 

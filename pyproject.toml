@@ -1,11 +1,11 @@
 [build-system]
 requires = ["setuptools>=68.0", "wheel"]
-build-backend = "setuptools.backends._legacy:_Backend"
+build-backend = "setuptools.build_meta"
 
 [project]
 name = "vorq"
-version = "0.1.0"
-description = "Explainable Global Risk Map AI — query-driven geopolitical & supply-chain simulation"
+version = "3.1.0"
+description = "Works out how a geopolitical or economic shock could spread through sectors and companies"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [

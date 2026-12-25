@@ -1,7 +1,7 @@
 """
-VORq Event Extractor — ML-based geopolitical event classification.
+VORq Event Extractor: ML-based geopolitical event classification.
 
-Uses a fine-tuned DistilBERT model (10-class) trained on GDELT-style event data.
+Uses a fine-tuned DistilBERT model (10-class) trained on made up example sentences.
 Falls back to keyword matching if the model cannot be loaded (e.g. missing weights).
 """
 
@@ -13,18 +13,18 @@ import warnings
 
 logger = logging.getLogger("vorq.event_extractor")
 
-# ── Model path ────────────────────────────────────────────────────────────────
+# Model path
 MODEL_DIR = os.path.join(os.path.dirname(__file__), "..", "models", "event_classifier")
 LABEL_MAP_PATH = os.path.join(MODEL_DIR, "label_map.json")
 
-# ── 10 event classes (matching trained model) ────────────────────────────────
+# 10 event classes (matching trained model)
 EVENT_LABELS = [
     "war", "sanctions", "pandemic", "natural_disaster", "supply_shock",
     "political_crisis", "economic_crisis", "cyberattack", "energy_crisis",
     "trade_agreement",
 ]
 
-# ── Country / region keyword map ──────────────────────────────────────────────
+# Country / region keyword map
 COUNTRY_PATTERNS = {
     "US":  (r"\b(us|usa|united states|america|american)\b", "United States", 37.09, -95.7),
     "CN":  (r"\b(china|chinese|beijing|prc)\b", "China", 35.86, 104.2),
@@ -51,7 +51,7 @@ COUNTRY_PATTERNS = {
     "EU":  (r"\b(europe|european|eu\b)\b", "Europe (EU)", 50.1, 9.7),
 }
 
-# ── Region-based default country impacts per event type ──────────────────────
+# Region-based default country impacts per event type
 EVENT_COUNTRY_DEFAULTS = {
     "war":               [("TW", -45), ("CN", -25), ("US", -8), ("JP", -12), ("KR", -10)],
     "sanctions":         [("CN", -30), ("US", -5), ("TW", -15), ("KR", -8), ("DE", -6)],
@@ -65,7 +65,7 @@ EVENT_COUNTRY_DEFAULTS = {
     "trade_agreement":   [("US", 8), ("EU", 6), ("CN", 5), ("JP", 4)],
 }
 
-# ── Singleton model holder ────────────────────────────────────────────────────
+# Singleton model holder
 _model = None
 _tokenizer = None
 _label_map = None
@@ -108,7 +108,7 @@ def _load_model():
 
     try:
         if not os.path.isfile(os.path.join(MODEL_DIR, "model.safetensors")):
-            logger.warning("Model weights not found at %s — falling back to keywords", MODEL_DIR)
+            logger.warning("Model weights not found at %s, falling back to keywords", MODEL_DIR)
             return False
 
         import torch
@@ -147,14 +147,14 @@ def _load_model():
             _label_map = {"id2label": config.get("id2label", {})}
 
         logger.info(
-            "Model loaded successfully — %d classes on %s",
+            "Model loaded successfully, %d classes on %s",
             len(_label_map.get("id2label", {})),
             _device,
         )
         return True
 
     except Exception as e:
-        logger.error("Failed to load model: %s — falling back to keywords", e)
+        logger.error("Failed to load model: %s, falling back to keywords", e)
         _model = None
         _tokenizer = None
         _device = "cpu"
@@ -221,20 +221,20 @@ def classify_event(text: str) -> dict:
                 "all_scores": all_scores,
             }
         except Exception as e:
-            logger.error("Model inference failed: %s — using keywords", e)
+            logger.error("Model inference failed: %s, using keywords", e)
 
-    # ── Hybrid decision logic ──────────────────────────────────────────────
+    # Hybrid decision logic
     if model_result is None:
-        # Model unavailable — pure keyword
+        # Model unavailable, pure keyword
         return keyword_result
 
     if model_result["confidence"] >= CONFIDENCE_THRESHOLD:
-        # Model is confident — trust it
+        # Model is confident, trust it
         return {**model_result, "method": "model"}
 
-    # Model confidence is low — check if keywords agree
+    # Model confidence is low, check if keywords agree
     if model_result["label"] == keyword_result["label"]:
-        # Both agree — use the label with boosted confidence
+        # Both agree, use the label with boosted confidence
         return {
             "label": model_result["label"],
             "confidence": round(min(model_result["confidence"] + 0.35, 0.95), 4),
@@ -242,11 +242,11 @@ def classify_event(text: str) -> dict:
             "method": "hybrid",
         }
 
-    # Disagreement with low model confidence — prefer keywords
+    # Disagreement with low model confidence, prefer keywords
     # (keywords are rule-based and more reliable for clear-cut scenarios)
     keyword_conf = keyword_result["confidence"]
     if keyword_conf > 0:
-        # Keywords found a clear match — use it
+        # Keywords found a clear match, use it
         return {
             "label": keyword_result["label"],
             "confidence": round(min(keyword_conf + 0.25, 0.90), 4),
@@ -254,7 +254,7 @@ def classify_event(text: str) -> dict:
             "method": "keyword",
         }
 
-    # No strong signal from either — use model as last resort
+    # No strong signal from either, use model as last resort
     return {**model_result, "method": "model"}
 
 
@@ -271,7 +271,7 @@ def _keyword_classify(text: str) -> dict:
     """Rule-based keyword classification fallback with weighted multi-word matching."""
     text_lower = text.lower()
 
-    # Keywords with weights — multi-word phrases get higher weight to avoid ambiguity.
+    # Keywords with weights, multi-word phrases get higher weight to avoid ambiguity.
     # "attack" alone is ambiguous (military vs cyber), so we use qualified phrases.
     keyword_map = {
         "war":              [("war", 2), ("conflict", 2), ("invasion", 2), ("invade", 2),
@@ -315,7 +315,7 @@ def _keyword_classify(text: str) -> dict:
     best_score = scores[best_label]
 
     if best_score == 0:
-        # No keywords matched — default to supply_shock
+        # No keywords matched, default to supply_shock
         best_label = "supply_shock"
 
     # Normalize scores to pseudo-probabilities

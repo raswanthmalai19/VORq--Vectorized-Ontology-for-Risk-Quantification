@@ -1,9 +1,9 @@
 """
-VORq Bayesian Scenario Engine — Multi-branch probabilistic scenario generation.
+Bayesian scenario engine: turns an event type into a few weighted branches.
 
 Implements a compact discrete Bayesian Network with native NumPy inference.
 If pgmpy is installed, we also validate the network structure at startup, but
-runtime inference does not depend on pgmpy so production remains robust.
+inference itself never needs it.
 """
 
 import logging
@@ -11,7 +11,7 @@ from typing import Optional
 
 import numpy as np
 
-try:  # Optional dependency: keep runtime resilient when pgmpy is unavailable.
+try:  # Optional dependency: the engine works without pgmpy.
     from pgmpy.models import DiscreteBayesianNetwork
     from pgmpy.factors.discrete import TabularCPD
 except Exception:  # pragma: no cover - exercised only when pgmpy is absent
@@ -20,21 +20,21 @@ except Exception:  # pragma: no cover - exercised only when pgmpy is absent
 
 logger = logging.getLogger("vorq.bayesian")
 
-# ── Event labels (same 10 classes as the classifier) ─────────────────────────
+# Event labels (same 10 classes as the classifier)
 EVENT_LABELS = [
     "war", "sanctions", "pandemic", "natural_disaster", "supply_shock",
     "political_crisis", "economic_crisis", "cyberattack", "energy_crisis",
     "trade_agreement",
 ]
 
-# ── Node value definitions ───────────────────────────────────────────────────
+# Node value definitions
 ESCALATION_LEVELS = ["low", "medium", "high"]
 CONTAGION_SCOPES = ["local", "regional", "global"]
 POLICY_RESPONSES = ["none", "moderate", "aggressive"]
 MARKET_REGIMES = ["risk_on", "risk_off", "panic"]
 SEVERITY_OUTCOMES = ["mild", "moderate", "severe", "extreme"]
 
-# ── CPDs ─────────────────────────────────────────────────────────────────────
+# CPDs
 _N_EVENTS = len(EVENT_LABELS)
 
 # escalation_level | event_type
@@ -69,7 +69,7 @@ _POLICY_CPD = np.array([
     [0.10, 0.25, 0.50],  # aggressive
 ], dtype=float)
 
-# ── Optional pgmpy model holder (validation only) ───────────────────────────
+# Optional pgmpy model holder (validation only)
 _bn_model: Optional[DiscreteBayesianNetwork] = None
 _bn_model_initialized = False
 
@@ -361,7 +361,7 @@ def generate_scenario_tree(
     # Severity score mapping
     severity_scores = {"mild": 0.15, "moderate": 0.40, "severe": 0.70, "extreme": 0.95}
 
-    # Build branches — top scenario combos with coherent joint likelihood.
+    # Build branches, top scenario combos with coherent joint likelihood.
     branches = []
     for esc_idx, esc in enumerate(ESCALATION_LEVELS):
         ep = esc_arr[esc_idx]

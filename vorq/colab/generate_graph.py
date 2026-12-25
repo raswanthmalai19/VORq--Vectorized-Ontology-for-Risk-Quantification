@@ -58,7 +58,7 @@ knowledge_graph = {
         }
     },
     "causal_links": [
-        {"source": "war_taiwan", "target": "Technology & Semiconductors", "impact": -0.85, "mechanism": "Primary fabs & R&D are concentrated in conflict zones — export controls freeze chip supply and IP licensing instantly."},
+        {"source": "war_taiwan", "target": "Technology & Semiconductors", "impact": -0.85, "mechanism": "Primary fabs & R&D are concentrated in conflict zones, export controls freeze chip supply and IP licensing instantly."},
         {"source": "war_taiwan", "target": "Defense & Aerospace", "impact": 0.45, "mechanism": "Governments surge procurement; supply chains reorient as escalation unfolds."},
         {"source": "Technology & Semiconductors", "target": "Automotive & EV", "impact": 0.70, "mechanism": "EV battery materials and micro-chip shortages cascade through production lines."},
         {"source": "sanctions_china", "target": "Technology & Semiconductors", "impact": -0.60, "mechanism": "Trade bans restrict rare earth exports and block advanced chip designs from entering mainland markets."},
@@ -87,10 +87,9 @@ knowledge_graph = {
     }
 }
 
-# 2. Export the Artifact
-output_file = "/Users/raswanthmalaisamy/Desktop/VORQ/vorq/api/vorq_knowledge_graph.json"
+# 2. Write it out
+output_file = "vorq_knowledge_graph.json"
 with open(output_file, "w") as f:
     json.dump(knowledge_graph, f, indent=2)
 
 print(f"Successfully generated {output_file} with {len(knowledge_graph['sectors'])} sectors and {len(knowledge_graph['causal_links'])} causal links.")
-print("This artifact can now be loaded by the local FastAPI engine for sub-millisecond deterministic simulation.")
